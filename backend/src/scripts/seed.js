@@ -160,7 +160,8 @@ const CATEGORY_TREE = [
     name: 'Women',
     slug: 'women',
     description: 'Considered silhouettes for every day — ethnic, western and dresses.',
-    image_url: '/uploads/categories/women.svg',
+    // v2 = text-free art; the query string busts browsers' earlier 7-day cache.
+    image_url: '/uploads/categories/women.svg?v=2',
     sort_order: 1,
     children: [
       { name: 'Ethnic', slug: 'ethnic', sort_order: 1, description: 'Kurtas, kurta sets and easy ethnic wear.' },
@@ -172,7 +173,7 @@ const CATEGORY_TREE = [
     name: 'Kids',
     slug: 'kids',
     description: 'Soft, playful and comfortable clothing for little ones.',
-    image_url: '/uploads/categories/kids.svg',
+    image_url: '/uploads/categories/kids.svg?v=2',
     sort_order: 2,
     children: [
       { name: 'Boys', slug: 'boys', sort_order: 1, description: 'Kurta sets, shirts and more for boys.' },
