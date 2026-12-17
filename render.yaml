@@ -1,0 +1,49 @@
+# Render Blueprint — free demo deployment of LAURAA.
+#
+# One free Docker web service runs the Express API, the built React storefront
+# and an embedded MySQL 8 database. Free Render services use an ephemeral
+# filesystem and spin down after 15 idle minutes, so the database is re-created
+# and re-seeded with demo data on every fresh start.
+#
+# For persistent data, replace the embedded MySQL with an external/managed MySQL
+# by changing DB_HOST, DB_PORT, DB_USER, DB_PASSWORD and DB_NAME below and
+# removing the embedded-database step from docker/entrypoint.sh.
+services:
+  - type: web
+    name: lauraa-boutique
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_HOST
+        value: 127.0.0.1
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_NAME
+        value: boutique_db
+      - key: DB_USER
+        value: boutique
+      # Render generates random values once and keeps them across deploys.
+      - key: DB_PASSWORD
+        generateValue: true
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      # No real SMS gateway yet: the login screen shows the OTP (demo mode).
+      - key: SMS_PROVIDER
+        value: console
+      - key: OTP_DEV_MODE
+        value: "true"
+      - key: OTP_EXPIRES_MINUTES
+        value: "5"
+      - key: FREE_SHIPPING_THRESHOLD
+        value: "2999"
+      - key: SHIPPING_FEE
+        value: "99"

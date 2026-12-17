@@ -4,7 +4,7 @@ A complete, locally hosted boutique e-commerce site: a minimal/modern customer s
 
 - **Brand:** LAURAA — _A modern boutique for women & kids_
 - **Stack:** React 19 + Vite + Tailwind CSS v4 · Node.js + Express 5 · MySQL 8.4 · JWT · bcrypt · REST API
-- **Status:** Fully working locally. Hosting/domain, Cloudinary uploads and a real payment gateway are deferred until after local testing (see [Deferred](#deferred)).
+- **Status:** Fully working locally, and deployable to Render with the included `Dockerfile` + `render.yaml` (see [Deploying on Render](#deploying-on-render-free-demo)). Cloudinary uploads and a real payment gateway are deferred (see [Deferred](#deferred)).
 
 ---
 
@@ -41,6 +41,21 @@ npm run dev                    # store on http://localhost:5173
 
 > **Stop MySQL:** `.\scripts\db-stop.ps1`
 > **Reset demo data:** `cd backend && npm run db:seed` (wipes all business tables; uploaded files in `backend/uploads` are kept)
+
+---
+
+## Deploying on Render (free demo)
+
+The repo ships a single-service Render Blueprint ([`render.yaml`](render.yaml)) and [`Dockerfile`](Dockerfile):
+
+- One free Render **Docker web service** runs the Express API, the built React storefront (served by Express from the same origin with SPA fallback) and an embedded **MySQL 8** instance.
+- On every fresh container start, `docker/entrypoint.sh` starts MySQL, creates the database/user, imports `database/schema.sql`, runs the demo seed (categories, 12 products, the 12 test logins above, orders, coupons, reviews) and starts the API on `$PORT` (`10000`).
+- `SMS_PROVIDER=console` and `OTP_DEV_MODE=true` are set in the blueprint, so the login screen displays the OTP (and an Autofill button) — no real SMS is sent.
+- Health check path: `/api/health`.
+
+**Important — free plan is ephemeral:** Render's free web services have no persistent disk and spin down after 15 minutes of inactivity. The embedded database is rebuilt from the demo seed on every restart, redeploy or wake-up, so orders, newly registered accounts, admin edits and uploaded images are **not** kept between restarts. It is meant for demos/showcases. For persistent data, use a managed MySQL (e.g. a paid Render private MySQL service with a disk) and set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` to it instead of the embedded database.
+
+To deploy from the dashboard: **New → Blueprint** → select this repository → apply `render.yaml`.
 
 ---
 
