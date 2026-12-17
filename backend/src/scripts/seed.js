@@ -385,12 +385,24 @@ const PRODUCTS = [
   },
 ];
 
+// Three test logins per role (all use mobile + OTP; see README for the table).
 const USERS = [
+  // Owners
   { role: 1, full_name: 'Aarohi Sharma', phone: '9876543210', email: 'owner@boutique.local' },
+  { role: 1, full_name: 'Naina Kapoor', phone: '9876543211', email: 'naina@boutique.local' },
+  { role: 1, full_name: 'Vikram Sethi', phone: '9876543212', email: 'vikram@boutique.local' },
+  // Women's staff
   { role: 2, full_name: 'Meera Nair', phone: '9876500001', email: 'meera@boutique.local', staffOf: 'women' },
+  { role: 2, full_name: 'Priya Deshmukh', phone: '9876500003', email: 'priya@boutique.local', staffOf: 'women' },
+  { role: 2, full_name: 'Sana Khan', phone: '9876500004', email: 'sana@boutique.local', staffOf: 'women' },
+  // Kids' staff
   { role: 2, full_name: 'Kavya Reddy', phone: '9876500002', email: 'kavya@boutique.local', staffOf: 'kids' },
+  { role: 2, full_name: 'Neha Joshi', phone: '9876500005', email: 'neha@boutique.local', staffOf: 'kids' },
+  { role: 2, full_name: 'Arjun Menon', phone: '9876500006', email: 'arjun@boutique.local', staffOf: 'kids' },
+  // Customers
   { role: 3, full_name: 'Ananya Iyer', phone: '9812345678', email: 'ananya@example.com' },
   { role: 3, full_name: 'Riya Verma', phone: '9812345679', email: 'riya@example.com' },
+  { role: 3, full_name: 'Diya Patel', phone: '9812345680', email: 'diya@example.com' },
 ];
 
 const COUPONS = [
@@ -521,7 +533,7 @@ async function main() {
     }
     if (u.role === 3) await query(`INSERT INTO carts (user_id) VALUES (?)`, [res.insertId]);
   }
-  console.log(`  ✓ users (${USERS.length}) — owner, 2 staff, 2 customers`);
+  console.log(`  ✓ users (${USERS.length}) — 3 owners, 6 staff, 3 customers`);
 
   /* ---------- products ---------- */
   const productIds = {};

@@ -48,13 +48,22 @@ npm run dev                    # store on http://localhost:5173
 
 In development `SMS_PROVIDER=console` and `OTP_DEV_MODE=true`, so the OTP is printed in the backend terminal **and** returned as `devCode` by `POST /api/auth/request-otp`. On the login screen the code can be typed in manually (or use the dev autofill helper when present). OTPs expire in 5 minutes and have a resend cooldown; to clear cooldowns during testing run `DELETE FROM otp_codes;`.
 
+Three test logins per role (all use mobile + OTP):
+
 | Role | Mobile | Name | Access |
 | --- | --- | --- | --- |
 | **Owner** | `9876543210` | Aarohi Sharma | Everything, including Customers, Coupons, Staff, Categories and Discounts in reports |
+| **Owner** | `9876543211` | Naina Kapoor | Same full owner access |
+| **Owner** | `9876543212` | Vikram Sethi | Same full owner access |
 | **Staff — Women's** | `9876500001` | Meera Nair | Women's category only: Orders, Products, Inventory, Categories (read-only), Sales reports |
+| **Staff — Women's** | `9876500003` | Priya Deshmukh | Same Women's-category access |
+| **Staff — Women's** | `9876500004` | Sana Khan | Same Women's-category access |
 | **Staff — Kids'** | `9876500002` | Kavya Reddy | Kids' category only: Orders, Products, Inventory, Categories (read-only), Sales reports |
+| **Staff — Kids'** | `9876500005` | Neha Joshi | Same Kids'-category access |
+| **Staff — Kids'** | `9876500006` | Arjun Menon | Same Kids'-category access |
 | **Customer** | `9812345678` | Ananya Iyer | Storefront, orders, wishlist, reviews (has delivered orders) |
 | **Customer** | `9812345679` | Riya Verma | Storefront, orders, wishlist, reviews (has delivered orders) |
+| **Customer** | `9812345680` | Diya Patel | Storefront, orders, wishlist, reviews (new account, no order history) |
 
 New mobile numbers register automatically after OTP verification by entering a full name.
 
