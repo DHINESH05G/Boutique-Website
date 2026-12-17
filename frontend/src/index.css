@@ -1,0 +1,133 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Manrope Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Minimal / modern palette — warm paper, ink black, clay accent */
+  --color-paper: #faf9f7;
+  --color-paper-dark: #f3f1ed;
+  --color-sand: #efeae2;
+  --color-ink: #131210;
+  --color-ink-soft: #34312c;
+  --color-muted: #7b756b;
+  --color-line: #e6e2da;
+  --color-line-dark: #d2ccc1;
+  --color-clay: #b4552d;
+  --color-clay-dark: #96431f;
+  --color-forest: #2f6b4f;
+  --color-danger: #b3261e;
+
+  --animate-fade-up: fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-in: fade-in 0.3s ease both;
+  --animate-scale-in: scale-in 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+}
+
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes scale-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes shimmer {
+  0% { background-position: -400px 0; }
+  100% { background-position: 400px 0; }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: #131210;
+    color: #faf9f7;
+  }
+  button:not(:disabled),
+  [role='button'] {
+    cursor: pointer;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display;
+  }
+}
+
+@layer components {
+  .container-x {
+    @apply mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-12;
+  }
+
+  .eyebrow {
+    @apply text-[11px] font-medium uppercase tracking-[0.24em] text-muted;
+  }
+
+  /* Buttons — combine .btn-* (look) with .btn-md / .btn-lg / .btn-sm (size) */
+  .btn-primary,
+  .btn-outline,
+  .btn-ghost,
+  .btn-danger {
+    @apply inline-flex items-center justify-center gap-2 rounded-full text-sm font-medium transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:cursor-not-allowed disabled:opacity-45;
+  }
+  .btn-primary {
+    @apply bg-ink text-paper hover:bg-ink-soft active:scale-[0.98];
+  }
+  .btn-outline {
+    @apply border border-ink/80 text-ink hover:bg-ink hover:text-paper active:scale-[0.98];
+  }
+  .btn-ghost {
+    @apply text-ink hover:bg-ink/5;
+  }
+  .btn-danger {
+    @apply border border-danger/40 text-danger hover:bg-danger hover:text-white;
+  }
+  .btn-md { @apply h-11 px-6; }
+  .btn-lg { @apply h-[52px] px-8 text-[15px]; }
+  .btn-sm { @apply h-9 px-4 text-[13px]; }
+
+  .input {
+    @apply h-11 w-full rounded-md border border-line-dark bg-white px-4 text-sm text-ink transition placeholder:text-muted/70 focus:border-ink focus:ring-2 focus:ring-ink/10 disabled:bg-paper-dark disabled:text-muted;
+  }
+  .label {
+    @apply mb-1.5 block text-[11px] font-medium uppercase tracking-[0.14em] text-ink-soft;
+  }
+  .card {
+    @apply rounded-xl border border-line bg-white;
+  }
+  .icon-btn {
+    @apply relative inline-flex h-10 w-10 items-center justify-center rounded-full text-ink transition hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink;
+  }
+
+  /* Skeleton shimmer */
+  .skeleton {
+    background: linear-gradient(90deg, #efece6 0%, #f7f5f1 40%, #efece6 80%);
+    background-size: 400px 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
+
+  /* Admin data tables */
+  .admin-table {
+    @apply w-full min-w-[720px] text-left text-sm;
+  }
+  .admin-table thead th {
+    @apply whitespace-nowrap border-b border-line bg-paper-dark/60 px-4 py-3 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted;
+  }
+  .admin-table tbody td {
+    @apply border-b border-line/70 px-4 py-3.5 align-middle text-ink-soft;
+  }
+  .admin-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .admin-table tbody tr {
+    @apply transition-colors hover:bg-paper-dark/40;
+  }
+}

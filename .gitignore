@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local uploads (served by backend in dev)
+backend/uploads/*
+!backend/uploads/.gitkeep
+
+# OS / editor / local tooling
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.mrcoder/
+
+# MySQL local data
+database/.mysql-data/
