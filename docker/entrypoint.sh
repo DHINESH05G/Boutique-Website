@@ -29,9 +29,12 @@ fi
 MYSQL_DATADIR=/var/lib/mysql
 MYSQL_SOCKET=/var/run/mysqld/mysqld.sock
 MYSQL_PID_FILE=/var/run/mysqld/mysqld.pid
+MYSQL_ERROR_LOG=/var/log/mysql/error.log
 
 mkdir -p /var/run/mysqld /var/log/mysql
 chown -R mysql:mysql /var/run/mysqld /var/log/mysql
+touch "$MYSQL_ERROR_LOG"
+chown mysql:mysql "$MYSQL_ERROR_LOG"
 
 # Fresh container: initialise the MySQL data directory if the image does not have one.
 if [ ! -d "$MYSQL_DATADIR/mysql" ]; then
@@ -41,8 +44,13 @@ if [ ! -d "$MYSQL_DATADIR/mysql" ]; then
   mysqld --initialize-insecure --user=mysql --datadir="$MYSQL_DATADIR"
 fi
 
+# Stream the MySQL error log to stdout so startup problems are visible in the
+# platform log stream even if mysqld is killed before it can flush its log.
+( tail -n 0 -F "$MYSQL_ERROR_LOG" 2>/dev/null | sed -u 's/^/[mysql] /' ) &
+
 echo "→ Starting MySQL 8..."
-mysqld --user=mysql --datadir="$MYSQL_DATADIR" --socket="$MYSQL_SOCKET" --pid-file="$MYSQL_PID_FILE" &
+mysqld --user=mysql --datadir="$MYSQL_DATADIR" --socket="$MYSQL_SOCKET" \
+  --pid-file="$MYSQL_PID_FILE" --log-error-verbosity=3 &
 MYSQL_PID=$!
 
 mysql_root() {
@@ -56,15 +64,23 @@ for _ in $(seq 1 90); do
     break
   fi
   if ! kill -0 "$MYSQL_PID" 2>/dev/null; then
-    echo "MySQL exited during startup. Error log:" >&2
-    tail -n 60 /var/log/mysql/error.log >&2 2>/dev/null || true
+    rc=0
+    wait "$MYSQL_PID" || rc=$?
+    if [ "$rc" -gt 128 ]; then
+      echo "MySQL exited during startup: status ${rc} (killed by signal $((rc - 128)): $(kill -l "$((rc - 128))" 2>/dev/null || echo unknown))" >&2
+    else
+      echo "MySQL exited during startup with status ${rc}" >&2
+    fi
+    echo "Last lines of ${MYSQL_ERROR_LOG}:" >&2
+    tail -n 80 "$MYSQL_ERROR_LOG" >&2 2>/dev/null || true
     exit 1
   fi
   sleep 1
 done
 if [ "$ready" -ne 1 ]; then
-  echo "MySQL did not become ready within 90s. Error log:" >&2
-  tail -n 60 /var/log/mysql/error.log >&2 2>/dev/null || true
+  echo "MySQL did not become ready within 90s. Last lines of ${MYSQL_ERROR_LOG}:" >&2
+  tail -n 80 "$MYSQL_ERROR_LOG" >&2 2>/dev/null || true
+  kill "$MYSQL_PID" 2>/dev/null || true
   exit 1
 fi
 echo "✓ MySQL is ready"
