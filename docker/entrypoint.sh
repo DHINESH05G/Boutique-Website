@@ -36,77 +36,57 @@ chown -R mysql:mysql /var/run/mysqld /var/log/mysql
 touch "$MYSQL_ERROR_LOG"
 chown mysql:mysql "$MYSQL_ERROR_LOG"
 
-# Fresh container: initialise the MySQL data directory if the image does not have one.
-if [ ! -d "$MYSQL_DATADIR/mysql" ]; then
-  echo "→ Initializing MySQL data directory..."
-  mkdir -p "$MYSQL_DATADIR"
-  chown -R mysql:mysql "$MYSQL_DATADIR"
-  mysqld --initialize-insecure --user=mysql --datadir="$MYSQL_DATADIR"
-fi
-
 # Stream the MySQL error log to stdout so startup problems are visible in the
 # platform log stream even if mysqld is killed before it can flush its log.
 ( tail -n 0 -F "$MYSQL_ERROR_LOG" 2>/dev/null | sed -u 's/^/[mysql] /' ) &
 
-echo "→ Starting MySQL 8..."
-mysqld --user=mysql --datadir="$MYSQL_DATADIR" --socket="$MYSQL_SOCKET" \
-  --pid-file="$MYSQL_PID_FILE" --log-error-verbosity=3 &
-MYSQL_PID=$!
-
-mysql_root() {
-  mysql --protocol=socket --socket="$MYSQL_SOCKET" -uroot "$@"
-}
-
-ready=0
-for _ in $(seq 1 90); do
-  if mysqladmin --protocol=socket --socket="$MYSQL_SOCKET" -uroot ping --silent >/dev/null 2>&1; then
-    ready=1
-    break
-  fi
-  if ! kill -0 "$MYSQL_PID" 2>/dev/null; then
-    rc=0
-    wait "$MYSQL_PID" || rc=$?
-    if [ "$rc" -gt 128 ]; then
-      echo "MySQL exited during startup: status ${rc} (killed by signal $((rc - 128)): $(kill -l "$((rc - 128))" 2>/dev/null || echo unknown))" >&2
-    else
-      echo "MySQL exited during startup with status ${rc}" >&2
-    fi
-    echo "Last lines of ${MYSQL_ERROR_LOG}:" >&2
+# First boot on this filesystem: initialise a clean MySQL data directory with
+# an empty-password root account (Ubuntu's packaged datadir uses auth_socket,
+# which cannot be used over TCP by the Node prep script).
+if [ ! -f "$MYSQL_DATADIR/.lauraa-initialized" ]; then
+  echo "→ Initializing MySQL data directory..."
+  rm -rf "$MYSQL_DATADIR"
+  mkdir -p "$MYSQL_DATADIR"
+  chown -R mysql:mysql "$MYSQL_DATADIR"
+  if ! mysqld --initialize-insecure --user=mysql --datadir="$MYSQL_DATADIR"; then
+    echo "MySQL data directory initialization failed. Last lines of ${MYSQL_ERROR_LOG}:" >&2
     tail -n 80 "$MYSQL_ERROR_LOG" >&2 2>/dev/null || true
     exit 1
   fi
-  sleep 1
-done
-if [ "$ready" -ne 1 ]; then
-  echo "MySQL did not become ready within 90s. Last lines of ${MYSQL_ERROR_LOG}:" >&2
+  touch "$MYSQL_DATADIR/.lauraa-initialized"
+  chown mysql:mysql "$MYSQL_DATADIR/.lauraa-initialized"
+fi
+
+echo "→ Starting MySQL 8..."
+mysqld --user=mysql --datadir="$MYSQL_DATADIR" --socket="$MYSQL_SOCKET" --pid-file="$MYSQL_PID_FILE" &
+MYSQL_PID=$!
+
+report_failure_and_exit() {
+  rc=0
+  if ! kill -0 "$MYSQL_PID" 2>/dev/null; then
+    wait "$MYSQL_PID" || rc=$?
+    if [ "$rc" -gt 128 ]; then
+      echo "MySQL exited during startup: status ${rc} (killed by signal $((rc - 128)))" >&2
+    else
+      echo "MySQL exited during startup with status ${rc}" >&2
+    fi
+  fi
+  echo "Last lines of ${MYSQL_ERROR_LOG}:" >&2
   tail -n 80 "$MYSQL_ERROR_LOG" >&2 2>/dev/null || true
-  kill "$MYSQL_PID" 2>/dev/null || true
   exit 1
-fi
-echo "✓ MySQL is ready"
+}
 
-echo "→ Preparing database '${DB_NAME}' and user '${DB_USER}'..."
-mysql_root <<SQL
-CREATE DATABASE IF NOT EXISTS ${DB_NAME} CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
-CREATE USER IF NOT EXISTS '${DB_USER}'@'%' IDENTIFIED BY '${DB_PASSWORD}';
-ALTER USER '${DB_USER}'@'%' IDENTIFIED BY '${DB_PASSWORD}';
-CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASSWORD}';
-ALTER USER '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASSWORD}';
-GRANT ALL PRIVILEGES ON ${DB_NAME}.* TO '${DB_USER}'@'%';
-GRANT ALL PRIVILEGES ON ${DB_NAME}.* TO '${DB_USER}'@'localhost';
-FLUSH PRIVILEGES;
-SQL
-
-table_count="$(mysql_root -N -B -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = '${DB_NAME}';")"
-if [ "${table_count:-0}" -eq 0 ]; then
-  echo "→ Importing schema..."
-  sed "s/boutique_db/${DB_NAME}/g" /app/database/schema.sql | mysql_root
+echo "→ Waiting for MySQL and preparing database '${DB_NAME}'..."
+rm -f /tmp/seed-required
+if ! (cd /app/backend && node prepare-db.mjs); then
+  report_failure_and_exit
 fi
 
-product_count="$(mysql_root -N -B "${DB_NAME}" -e "SELECT COUNT(*) FROM products;")"
-if [ "${product_count:-0}" -eq 0 ]; then
+if [ -f /tmp/seed-required ]; then
   echo "→ Seeding demo data (categories, products, logins, orders, coupons, reviews)..."
-  (cd /app/backend && node src/scripts/seed.js)
+  if ! (cd /app/backend && node src/scripts/seed.js); then
+    report_failure_and_exit
+  fi
 fi
 
 echo "→ Starting LAURAA server on port ${PORT}"

@@ -1,11 +1,13 @@
 # MySQL settings for small containers (Render free web service = 512 MB RAM / 0.1 CPU).
 [mysqld]
+# Loopback only — the app runs in the same container.
+bind-address = 127.0.0.1
 performance_schema = OFF
 innodb_buffer_pool_size = 64M
 innodb_log_buffer_size = 8M
 innodb_flush_method = fsync
-# Native Linux AIO (io_setup/io_submit) is unreliable in some container runtimes
-# and sandboxes; InnoDB falls back to synchronous I/O without it.
+# Native Linux AIO (io_setup/io_submit) is not usable in some container
+# sandboxes; InnoDB falls back to synchronous I/O without it.
 innodb_use_native_aio = 0
 key_buffer_size = 8M
 max_connections = 30

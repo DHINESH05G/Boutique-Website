@@ -23,7 +23,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 
 # MySQL 8 (Ubuntu 24.04 ships 8.0) + Node.js 22 (NodeSource)
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl gnupg mysql-server mysql-client-8.0 \
+ && apt-get install -y --no-install-recommends ca-certificates curl gnupg mysql-server \
  && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
  && apt-get install -y --no-install-recommends nodejs \
  && rm -rf /var/lib/apt/lists/*
@@ -42,6 +42,7 @@ COPY backend/ ./backend/
 COPY database/ ./database/
 COPY --from=frontend-build /app/frontend/dist ./frontend/dist
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY docker/prepare-db.mjs ./backend/prepare-db.mjs
 RUN chmod +x /usr/local/bin/entrypoint.sh \
  && mkdir -p /app/backend/uploads/products /app/backend/uploads/categories /var/run/mysqld /var/log/mysql \
  && chown -R mysql:mysql /var/run/mysqld /var/log/mysql /var/lib/mysql
