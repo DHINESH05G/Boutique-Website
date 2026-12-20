@@ -4,152 +4,8 @@
  *
  *   cd backend && npm run db:seed
  */
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { pool, query } from '../config/db.js';
 import { env } from '../config/env.js';
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const uploadsDir = path.resolve(__dirname, '../../uploads');
-const productImgDir = path.join(uploadsDir, 'products');
-const categoryImgDir = path.join(uploadsDir, 'categories');
-
-fs.mkdirSync(productImgDir, { recursive: true });
-fs.mkdirSync(categoryImgDir, { recursive: true });
-
-/* ------------------------------------------------------------------ */
-/* SVG placeholder generator (minimal / modern editorial style)        */
-/* ------------------------------------------------------------------ */
-
-const PALETTES = [
-  { bg: '#EFEAE3', arch: '#E1D9CE', ink: '#191817', sub: '#6E675E', line: '#C9BFB2' },
-  { bg: '#1B1A19', arch: '#282624', ink: '#F2EEE8', sub: '#A79F95', line: '#4A4540' },
-  { bg: '#DCD4C8', arch: '#CEC4B5', ink: '#191817', sub: '#5F584F', line: '#B5A996' },
-];
-
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-function wrapLines(text, maxChars = 20, maxLines = 2) {
-  const words = String(text).split(/\s+/);
-  const lines = [];
-  let current = '';
-  for (const word of words) {
-    if ((current + ' ' + word).trim().length <= maxChars) {
-      current = (current + ' ' + word).trim();
-    } else {
-      if (current) lines.push(current);
-      current = word;
-    }
-  }
-  if (current) lines.push(current);
-  if (lines.length > maxLines) {
-    lines.length = maxLines;
-    lines[maxLines - 1] = lines[maxLines - 1].slice(0, maxChars - 1).trimEnd() + '…';
-  }
-  return lines;
-}
-
-function productSvg({ name, label, index = 0 }) {
-  const p = PALETTES[index % PALETTES.length];
-  const lines = wrapLines(name, 20, 2);
-  const nameSvg = lines
-    .map((line, i) => `<text x="56" y="${858 + i * 56}" font-size="46" font-weight="500" fill="${p.ink}" letter-spacing="0.5">${esc(line)}</text>`)
-    .join('');
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000">
-  <rect width="800" height="1000" fill="${p.bg}"/>
-  <path d="M190 790 V420 A210 210 0 0 1 610 420 V790 Z" fill="${p.arch}"/>
-  <circle cx="400" cy="470" r="86" fill="none" stroke="${p.ink}" stroke-opacity="0.28" stroke-width="1.5"/>
-  <line x1="340" y1="560" x2="460" y2="560" stroke="${p.ink}" stroke-opacity="0.28" stroke-width="1.5"/>
-  <line x1="370" y1="580" x2="430" y2="580" stroke="${p.ink}" stroke-opacity="0.18" stroke-width="1.5"/>
-  <line x1="56" y1="118" x2="744" y2="118" stroke="${p.line}" stroke-width="1"/>
-  <text x="56" y="92" font-family="Helvetica, Arial, sans-serif" font-size="22" letter-spacing="6" fill="${p.sub}">${esc(label.toUpperCase())}</text>
-  <text x="744" y="92" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="22" letter-spacing="4" fill="${p.sub}">0${index + 1}</text>
-  <g font-family="Helvetica, Arial, sans-serif">${nameSvg}</g>
-  <text x="744" y="900" text-anchor="end" font-family="Helvetica, Arial, sans-serif" font-size="18" letter-spacing="5" fill="${p.sub}">BOUTIQUE</text>
-</svg>`;
-}
-
-// Category art is text-free: the UI overlays the title/subtitle in HTML, so
-// baked-in SVG text would duplicate it and get cropped at odd aspect ratios.
-function categorySvg({ index = 0, width = 1600, height = 900 }) {
-  const p = PALETTES[index % PALETTES.length];
-  const h = height;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${h}" viewBox="0 0 ${width} ${h}">
-  <rect width="${width}" height="${h}" fill="${p.bg}"/>
-  <path d="M${width - 560} ${h} V${h * 0.42} A280 280 0 0 1 ${width + 0} ${h * 0.42} V${h} Z" fill="${p.arch}"/>
-  <circle cx="${width - 280}" cy="${h * 0.5}" r="120" fill="none" stroke="${p.ink}" stroke-opacity="0.25" stroke-width="2"/>
-  <line x1="400" y1="560" x2="560" y2="560" stroke="${p.ink}" stroke-opacity="0.2" stroke-width="2"/>
-  <line x1="440" y1="590" x2="520" y2="590" stroke="${p.ink}" stroke-opacity="0.12" stroke-width="2"/>
-</svg>`;
-}
-
-// Simple illustrated dress placeholders shared by the dress products.
-const DRESS_SVGS = {
-  women: [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <defs>
-    <linearGradient id="d1" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#fdf5e6;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#fff4e0;stop-opacity:1" />
-    </linearGradient>
-  </defs>
-  <rect width="100" height="100" fill="url(#d1)" />
-  <path d="M 50 22 C 38 22 32 30 32 42 C 32 54 44 68 50 72 C 56 68 68 54 68 42 C 68 30 62 22 50 22 Z" fill="#e8dfd1" stroke="#c9bfb3" stroke-width="1" />
-  <path d="M 50 72 C 44 72 40 78 40 84 L 40 98 L 60 98 L 60 84 C 60 78 56 72 50 72 Z" fill="#f0e6db" stroke="#c9bfb3" stroke-width="1" />
-  <path d="M 44 28 L 46 34 L 54 34 L 56 28 Z" fill="#fdf5e6" stroke="#c9bfb3" stroke-width="1" />
-  <circle cx="50" cy="30" r="5" fill="#e8dfd1" stroke="#c9bfb3" stroke-width="1" />
-</svg>`,
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <defs>
-    <linearGradient id="d2" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#fdf5e6;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#fff4e0;stop-opacity:1" />
-    </linearGradient>
-  </defs>
-  <rect width="100" height="100" fill="url(#d2)" />
-  <path d="M 50 20 C 36 20 30 28 30 40 C 30 52 42 64 50 68 C 58 64 70 52 70 40 C 70 28 64 20 50 20 Z" fill="#e8dfd1" stroke="#c9bfb3" stroke-width="1" />
-  <path d="M 50 68 C 42 68 36 76 36 84 L 36 98 L 64 98 L 64 84 C 64 76 58 68 50 68 Z" fill="#f0e6db" stroke="#c9bfb3" stroke-width="1" />
-  <path d="M 42 26 L 44 32 L 56 32 L 58 26 Z" fill="#fdf5e6" stroke="#c9bfb3" stroke-width="1" />
-  <circle cx="50" cy="28" r="5" fill="#e8dfd1" stroke="#c9bfb3" stroke-width="1" />
-  <path d="M 44 44 Q 50 48 56 44" fill="none" stroke="#c9bfb3" stroke-width="1" stroke-linecap="round" />
-  <path d="M 46 48 Q 50 52 54 48" fill="none" stroke="#c9bfb3" stroke-width="1" stroke-linecap="round" />
-</svg>`,
-  ],
-  kids: [
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <defs>
-    <linearGradient id="k1" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#fdf5e6;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#fff4e0;stop-opacity:1" />
-    </linearGradient>
-  </defs>
-  <rect width="100" height="100" fill="url(#k1)" />
-  <path d="M 50 24 C 40 24 35 30 35 40 C 35 50 44 60 50 64 C 56 60 65 50 65 40 C 65 30 60 24 50 24 Z" fill="#e8dfd1" stroke="#c9bfb3" stroke-width="1" />
-  <path d="M 50 64 C 42 64 38 72 38 80 L 38 96 L 62 96 L 62 80 C 62 72 58 64 50 64 Z" fill="#f0e6db" stroke="#c9bfb3" stroke-width="1" />
-  <path d="M 42 30 L 44 36 L 56 36 L 58 30 Z" fill="#fdf5e6" stroke="#c9bfb3" stroke-width="1" />
-  <circle cx="50" cy="32" r="4" fill="#e8dfd1" stroke="#c9bfb3" stroke-width="1" />
-  <path d="M 45 48 Q 50 54 55 48" fill="none" stroke="#c9bfb3" stroke-width="1" stroke-linecap="round" />
-  <path d="M 47 52 Q 50 58 53 52" fill="none" stroke="#c9bfb3" stroke-width="1" stroke-linecap="round" />
-</svg>`,
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <defs>
-    <linearGradient id="k2" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#fdf5e6;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#fff4e0;stop-opacity:1" />
-    </linearGradient>
-  </defs>
-  <rect width="100" height="100" fill="url(#k2)" />
-  <path d="M 50 26 C 38 26 32 32 32 42 C 32 54 44 68 50 72 C 56 68 68 54 68 42 C 68 32 62 26 50 26 Z" fill="#e8dfd1" stroke="#c9bfb3" stroke-width="1" />
-  <path d="M 50 72 C 42 72 38 80 38 88 L 38 98 L 62 98 L 62 88 C 62 80 58 72 50 72 Z" fill="#f0e6db" stroke="#c9bfb3" stroke-width="1" />
-  <path d="M 44 32 L 46 38 L 54 38 L 56 32 Z" fill="#fdf5e6" stroke="#c9bfb3" stroke-width="1" />
-  <circle cx="50" cy="34" r="4" fill="#e8dfd1" stroke="#c9bfb3" stroke-width="1" />
-  <path d="M 46 50 Q 50 56 54 50" fill="none" stroke="#c9bfb3" stroke-width="1" stroke-linecap="round" />
-  <path d="M 48 54 Q 50 60 52 54" fill="none" stroke="#c9bfb3" stroke-width="1" stroke-linecap="round" />
-</svg>`,
-  ],
-};
 
 /* ------------------------------------------------------------------ */
 /* Seed data                                                           */
@@ -189,6 +45,10 @@ const PRODUCTS = [
     slug: 'ivory-handloom-kurta-set',
     name: 'Ivory Handloom Kurta Set',
     category: 'ethnic',
+    images: [
+      '/images/products/ivory-handloom-kurta-set-1.jpg',
+      '/images/products/ivory-handloom-kurta-set-2.jpg',
+    ],
     price: 2490,
     compare_at_price: 3200,
     is_featured: true,
@@ -205,6 +65,10 @@ const PRODUCTS = [
     slug: 'indigo-block-print-kurta',
     name: 'Indigo Block-Print Kurta',
     category: 'ethnic',
+    images: [
+      '/images/products/indigo-block-print-kurta-1.jpg',
+      '/images/products/indigo-block-print-kurta-2.jpg',
+    ],
     price: 1890,
     compare_at_price: null,
     is_featured: false,
@@ -221,7 +85,10 @@ const PRODUCTS = [
     slug: 'linen-wrap-dress',
     name: 'Linen Wrap Dress',
     category: 'dresses',
-    imageSet: 'women',
+    images: [
+      '/images/products/linen-wrap-dress-1.jpg',
+      '/images/products/linen-wrap-dress-2.jpg',
+    ],
     price: 3290,
     compare_at_price: null,
     is_featured: true,
@@ -241,7 +108,10 @@ const PRODUCTS = [
     slug: 'noir-slip-midi-dress',
     name: 'Noir Slip Midi Dress',
     category: 'dresses',
-    imageSet: 'women',
+    images: [
+      '/images/products/noir-slip-midi-dress-1.jpg',
+      '/images/products/noir-slip-midi-dress-2.jpg',
+    ],
     price: 2890,
     compare_at_price: 3590,
     is_featured: false,
@@ -258,6 +128,10 @@ const PRODUCTS = [
     slug: 'high-rise-wide-leg-trousers',
     name: 'High-Rise Wide Leg Trousers',
     category: 'western',
+    images: [
+      '/images/products/high-rise-wide-leg-trousers-1.jpg',
+      '/images/products/high-rise-wide-leg-trousers-2.jpg',
+    ],
     price: 2190,
     compare_at_price: 2690,
     is_featured: false,
@@ -274,6 +148,10 @@ const PRODUCTS = [
     slug: 'boxy-cotton-poplin-shirt',
     name: 'Boxy Cotton Poplin Shirt',
     category: 'western',
+    images: [
+      '/images/products/boxy-cotton-poplin-shirt-1.jpg',
+      '/images/products/boxy-cotton-poplin-shirt-2.jpg',
+    ],
     price: 1490,
     compare_at_price: null,
     is_featured: false,
@@ -290,6 +168,10 @@ const PRODUCTS = [
     slug: 'boys-cotton-kurta-pyjama-set',
     name: "Boys' Cotton Kurta & Pyjama Set",
     category: 'boys',
+    images: [
+      '/images/products/boys-cotton-kurta-pyjama-set-1.jpg',
+      '/images/products/boys-cotton-kurta-pyjama-set-2.jpg',
+    ],
     price: 1290,
     compare_at_price: 1690,
     is_featured: true,
@@ -306,6 +188,10 @@ const PRODUCTS = [
     slug: 'boys-denim-shirt',
     name: "Boys' Soft Denim Shirt",
     category: 'boys',
+    images: [
+      '/images/products/boys-denim-shirt-1.jpg',
+      '/images/products/boys-denim-shirt-2.jpg',
+    ],
     price: 1190,
     compare_at_price: null,
     is_featured: false,
@@ -322,7 +208,10 @@ const PRODUCTS = [
     slug: 'girls-floral-cotton-frock',
     name: "Girls' Floral Cotton Frock",
     category: 'girls',
-    imageSet: 'kids',
+    images: [
+      '/images/products/girls-floral-cotton-frock-1.jpg',
+      '/images/products/girls-floral-cotton-frock-2.jpg',
+    ],
     price: 1390,
     compare_at_price: 1790,
     is_featured: true,
@@ -339,6 +228,10 @@ const PRODUCTS = [
     slug: 'girls-embroidered-lehenga-set',
     name: "Girls' Embroidered Lehenga Set",
     category: 'girls',
+    images: [
+      '/images/products/girls-embroidered-lehenga-set-1.jpg',
+      '/images/products/girls-embroidered-lehenga-set-2.jpg',
+    ],
     price: 2490,
     compare_at_price: 3190,
     is_featured: false,
@@ -355,6 +248,10 @@ const PRODUCTS = [
     slug: 'baby-organic-cotton-romper-set',
     name: 'Baby Organic Cotton Romper (Set of 3)',
     category: 'baby',
+    images: [
+      '/images/products/baby-organic-cotton-romper-set-1.jpg',
+      '/images/products/baby-organic-cotton-romper-set-2.jpg',
+    ],
     price: 990,
     compare_at_price: 1290,
     is_featured: false,
@@ -371,6 +268,10 @@ const PRODUCTS = [
     slug: 'baby-muslin-swaddle-wraps',
     name: 'Baby Muslin Swaddle Wraps (Pack of 2)',
     category: 'baby',
+    images: [
+      '/images/products/baby-muslin-swaddle-wraps-1.jpg',
+      '/images/products/baby-muslin-swaddle-wraps-2.jpg',
+    ],
     price: 790,
     compare_at_price: null,
     is_featured: false,
@@ -553,15 +454,11 @@ async function main() {
     const productId = pRes.insertId;
     productIds[p.slug] = productId;
 
-    // two placeholder images per product (shared dress art or generated palettes)
-    const label = p.category.charAt(0).toUpperCase() + p.category.slice(1);
-    for (let img = 0; img < 2; img += 1) {
-      const file = p.imageSet ? `${p.imageSet}-dress-${img + 1}.svg` : `${p.slug}-${img + 1}.svg`;
-      const svg = p.imageSet ? DRESS_SVGS[p.imageSet][img] : productSvg({ name: p.name, label, index: img });
-      fs.writeFileSync(productImgDir + path.sep + file, svg);
+    // two real product photos per product (stored in frontend/public/images/products)
+    for (let img = 0; img < p.images.length; img += 1) {
       await query(
         `INSERT INTO product_images (product_id, url, alt_text, sort_order) VALUES (?, ?, ?, ?)`,
-        [productId, `/uploads/products/${file}`, `${p.name} — view ${img + 1}`, img],
+        [productId, p.images[img], `${p.name} — view ${img + 1}`, img],
       );
     }
 
@@ -582,7 +479,8 @@ async function main() {
       }
     }
   }
-  console.log(`  ✓ products (${PRODUCTS.length}) · variants (${variantTotal}) · images (${PRODUCTS.length * 2})`);
+  const imageTotal = PRODUCTS.reduce((n, p) => n + p.images.length, 0);
+  console.log(`  ✓ products (${PRODUCTS.length}) · variants (${variantTotal}) · images (${imageTotal})`);
 
   /* ---------- reviews ---------- */
   for (const [slug, phone, rating, title, comment, daysAgo] of REVIEWS) {

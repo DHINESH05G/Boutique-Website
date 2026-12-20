@@ -174,7 +174,7 @@ One panel with role-based access; owner sees everything, staff menus and API cal
 Change storefront copy/contact/shipping display values in `frontend/src/config/brand.js`.
 
 ### Local image uploads
-Admin product image uploads accept `jpg`, `png`, `webp`, `avif`, `gif` up to **5 MB**, max **8 images** per request (`images` field), and are stored in `backend/uploads/products/` and served at `/uploads/products/<file>` with revalidation on each request. Seed generates local placeholder SVGs for product art in `backend/uploads/products`. Category cards and the "Inside the boutique" editorial section use free-licence Pexels photographs downloaded into `frontend/public/images/` (served at `/images/...`, see `frontend/public/images/CREDITS.md`). The interactive 3D boutique on the homepage is an original procedural Three.js / React Three Fiber model (`frontend/src/components/boutique/`), lazy-loaded with a photo fallback and reduced effects on mobile / `prefers-reduced-motion`.
+Admin product image uploads accept `jpg`, `png`, `webp`, `avif`, `gif` up to **5 MB**, max **8 images** per request (`images` field), and are stored in `backend/uploads/products/` and served at `/uploads/products/<file>` with revalidation on each request. Seed data uses free-licence Pexels photographs for every product (two photos per product under `frontend/public/images/products/`), as well as category cards and the "Inside the boutique" editorial section (all served at `/images/...`, see `frontend/public/images/CREDITS.md`). The interactive 3D boutique on the homepage is an original procedural Three.js / React Three Fiber model (`frontend/src/components/boutique/`), lazy-loaded with a photo fallback and reduced effects on mobile / `prefers-reduced-motion`.
 
 ---
 
@@ -186,7 +186,7 @@ Admin product image uploads accept `jpg`, `png`, `webp`, `avif`, `gif` up to **5
 | root | `.\scripts\db-stop.ps1` | Stop local MySQL |
 | backend | `npm run dev` | Start API with `node --watch` |
 | backend | `npm start` | Start API without watch |
-| backend | `npm run db:seed` | Wipe business tables and reseed demo data + placeholder images |
+| backend | `npm run db:seed` | Wipe business tables and reseed demo data + product images |
 | frontend | `npm run dev` | Vite dev server with HMR (proxying `/api` + `/uploads`) |
 | frontend | `npm run build` | Production build to `frontend/dist/` |
 | frontend | `npm run preview` | Preview the production build |
