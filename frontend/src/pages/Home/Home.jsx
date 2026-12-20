@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowUpRight, Leaf, RotateCcw, ShieldCheck, Truck } from 'lucide-react';
 import ProductGrid from '../../components/product/ProductGrid.jsx';
+import Boutique3D from '../../components/boutique/Boutique3D.jsx';
 import { catalogService } from '../../services/catalog.service.js';
 import { useCategories } from '../../hooks/useCategories.js';
 import { BRAND } from '../../config/brand.js';
@@ -40,7 +41,6 @@ export default function Home() {
     };
   }, []);
 
-  const hero = categories.find((c) => c.slug === 'women');
   const kids = categories.find((c) => c.slug === 'kids');
   const totalPieces = categories.reduce((sum, c) => sum + (c.product_count || 0), 0);
   const totalCategories = categories.reduce((sum, c) => sum + (c.children?.length || 0), 0) || 6;
@@ -48,21 +48,25 @@ export default function Home() {
   return (
     <>
       {/* ------------------------------------------------ Hero */}
-      <section className="overflow-hidden border-b border-line">
-        <div className="container-x grid items-center gap-12 py-12 lg:grid-cols-12 lg:gap-10 lg:py-20">
-          <div className="lg:col-span-6 lg:pr-4">
+      <section className="relative overflow-hidden border-b border-line">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-40 -top-40 h-[560px] w-[560px] rounded-full bg-[radial-gradient(circle,rgba(180,85,45,0.10)_0%,rgba(180,85,45,0)_68%)]"
+        />
+        <div className="container-x relative grid items-center gap-10 py-10 lg:grid-cols-12 lg:gap-10 lg:py-16">
+          <div className="lg:col-span-5 lg:pr-2">
             <p className="eyebrow flex animate-fade-up items-center gap-3">
               <span className="h-px w-8 bg-ink/40" aria-hidden="true" />
               New season · Women &amp; Kids
             </p>
-            <h1 className="mt-6 animate-fade-up font-display text-[44px] font-semibold leading-[1.03] tracking-[-0.035em] text-ink sm:text-6xl xl:text-[74px]">
+            <h1 className="mt-6 animate-fade-up font-display text-[44px] font-semibold leading-[1.03] tracking-[-0.035em] text-ink sm:text-6xl xl:text-[68px]">
               Quiet pieces,
               <br />
               made to be <span className="text-clay">kept.</span>
             </h1>
             <p className="mt-7 max-w-md animate-fade-up text-[15px] leading-relaxed text-ink-soft/75">
               Considered silhouettes in natural fabrics — handloom kurtas, easy dresses and soft
-              cotton for little ones. Designed in small batches, made for every day.
+              cotton for little ones. Step inside our little boutique and take a look around.
             </p>
             <div className="mt-9 flex animate-fade-up flex-wrap items-center gap-3">
               <Link to="/collections/women" className="btn-primary btn-lg">
@@ -72,7 +76,7 @@ export default function Home() {
                 Shop Kids
               </Link>
             </div>
-            <div className="mt-12 flex flex-wrap gap-x-10 gap-y-4 border-t border-line pt-7">
+            <div className="mt-11 flex flex-wrap gap-x-9 gap-y-4 border-t border-line pt-7">
               <div>
                 <span className="font-display text-xl font-semibold tracking-tight">{totalPieces || '—'}</span>{' '}
                 <span className="text-sm text-muted">curated pieces</span>
@@ -88,38 +92,23 @@ export default function Home() {
             </div>
           </div>
 
-          <div className="relative lg:col-span-6">
-            <Link
-              to="/collections/women"
-              className="group relative block overflow-hidden rounded-2xl bg-sand"
-              aria-label="Shop the Women collection"
-            >
-              {hero?.image_url ? (
-                <img
-                  src={hero.image_url}
-                  alt="Women's collection"
-                  className="aspect-[16/11] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                />
-              ) : (
-                <div className="skeleton aspect-[16/11] w-full" />
-              )}
-              <span className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink backdrop-blur">
-                New season <ArrowUpRight size={13} aria-hidden="true" />
-              </span>
-            </Link>
+          <div className="relative lg:col-span-7">
+            <Boutique3D className="aspect-square animate-fade-in sm:aspect-[5/4] lg:aspect-[4/3.25]" />
 
             {kids?.image_url && (
               <Link
                 to="/collections/kids"
-                className="group absolute -bottom-6 -left-3 hidden w-40 overflow-hidden rounded-xl border-4 border-paper bg-sand shadow-xl shadow-black/10 sm:block lg:-left-8 lg:w-48"
+                className="group absolute -bottom-5 right-4 z-20 hidden w-36 overflow-hidden rounded-2xl border-4 border-paper bg-sand shadow-xl shadow-black/15 sm:block lg:-right-3 lg:w-44"
                 aria-label="Shop the Kids collection"
               >
                 <img
                   src={kids.image_url}
                   alt=""
                   className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  loading="lazy"
+                  decoding="async"
                 />
-                <span className="absolute bottom-2 right-2 rounded-full bg-white/92 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink backdrop-blur">
+                <span className="absolute bottom-2 left-2 rounded-full bg-white/92 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-ink backdrop-blur">
                   Shop Kids
                 </span>
               </Link>
@@ -187,8 +176,95 @@ export default function Home() {
         )}
       </section>
 
+      {/* ------------------------------------------------ Inside the boutique */}
+      <section className="border-t border-line bg-white">
+        <div className="container-x py-16 lg:py-24">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl">
+              <p className="eyebrow">Inside the boutique</p>
+              <h2 className="mt-3 font-display text-3xl font-semibold tracking-[-0.02em] text-ink sm:text-4xl">
+                A small studio, arranged with care.
+              </h2>
+            </div>
+            <p className="max-w-sm text-[15px] leading-relaxed text-muted">
+              Warm light, natural fabrics and room to browse. Every rail is edited by hand — a few
+              good pieces for her, and softer ones for the little ones.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-4 lg:grid-cols-12">
+            <figure className="group relative overflow-hidden rounded-2xl bg-sand lg:col-span-7">
+              <img
+                src="/images/editorial/storefront.jpg"
+                alt="A bright boutique interior with pastel garments and a tall green plant"
+                className="h-72 w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03] sm:h-[420px] lg:h-full lg:min-h-[520px]"
+                loading="lazy"
+                decoding="async"
+              />
+              <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 via-ink/25 to-transparent p-6 text-paper sm:p-8">
+                <p className="text-[10.5px] font-medium uppercase tracking-[0.22em] text-paper/70">
+                  The flagship
+                </p>
+                <p className="mt-1.5 font-display text-2xl font-semibold tracking-tight">
+                  Our little corner of the city
+                </p>
+              </figcaption>
+            </figure>
+
+            <div className="grid grid-cols-2 gap-4 lg:col-span-5">
+              <figure className="group relative col-span-2 overflow-hidden rounded-2xl bg-sand">
+                <img
+                  src="/images/editorial/racks.jpg"
+                  alt="Clothing rails in soft neutral tones"
+                  className="aspect-[16/9] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <figcaption className="absolute bottom-3 left-3 rounded-full bg-white/90 px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink backdrop-blur">
+                  This week’s rail
+                </figcaption>
+              </figure>
+              <figure className="group relative overflow-hidden rounded-2xl bg-sand">
+                <img
+                  src="/images/editorial/mannequin.jpg"
+                  alt="A dress form styled in a soft pink dress"
+                  className="aspect-[4/5] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <figcaption className="absolute bottom-3 left-3 rounded-full bg-white/90 px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink backdrop-blur">
+                  Window story
+                </figcaption>
+              </figure>
+              <figure className="group relative overflow-hidden rounded-2xl bg-sand">
+                <img
+                  src="/images/editorial/fitting-room.jpg"
+                  alt="A quiet fitting room mirror bathed in daylight"
+                  className="aspect-[4/5] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <figcaption className="absolute bottom-3 left-3 rounded-full bg-white/90 px-3 py-1 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink backdrop-blur">
+                  Fitting room
+                </figcaption>
+              </figure>
+            </div>
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-muted">Photography via Pexels · free to use</p>
+            <Link
+              to="/collections/women"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-ink underline-offset-4 hover:underline"
+            >
+              Browse the collections <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* ------------------------------------------------ Featured / The edit */}
-      <section className="border-y border-line bg-white">
+      <section className="border-y border-line bg-paper-dark/45">
         <div className="container-x py-16 lg:py-24">
           <div className="flex items-end justify-between gap-6">
             <div>

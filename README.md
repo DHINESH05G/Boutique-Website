@@ -3,7 +3,7 @@
 A complete, locally hosted boutique e-commerce site: a minimal/modern customer storefront for Women's and Kids' collections, plus a role-based admin panel for the owner and category-scoped staff.
 
 - **Brand:** LAURAA — _A modern boutique for women & kids_
-- **Stack:** React 19 + Vite + Tailwind CSS v4 · Node.js + Express 5 · MySQL 8.4 · JWT · bcrypt · REST API
+- **Stack:** React 19 + Vite + Tailwind CSS v4 · Three.js + React Three Fiber · Node.js + Express 5 · MySQL 8.4 · JWT · bcrypt · REST API
 - **Status:** Fully working locally, and deployable to Render with the included `Dockerfile` + `render.yaml` (see [Deploying on Render](#deploying-on-render-free-demo)). Cloudinary uploads and a real payment gateway are deferred (see [Deferred](#deferred)).
 
 ---
@@ -174,7 +174,7 @@ One panel with role-based access; owner sees everything, staff menus and API cal
 Change storefront copy/contact/shipping display values in `frontend/src/config/brand.js`.
 
 ### Local image uploads
-Admin product image uploads accept `jpg`, `png`, `webp`, `avif`, `gif` up to **5 MB**, max **8 images** per request (`images` field), and are stored in `backend/uploads/products/` and served at `/uploads/products/<file>` with revalidation on each request. Seed generates local placeholder SVGs in `backend/uploads/products` and `backend/uploads/categories`.
+Admin product image uploads accept `jpg`, `png`, `webp`, `avif`, `gif` up to **5 MB**, max **8 images** per request (`images` field), and are stored in `backend/uploads/products/` and served at `/uploads/products/<file>` with revalidation on each request. Seed generates local placeholder SVGs for product art in `backend/uploads/products`. Category cards and the "Inside the boutique" editorial section use free-licence Pexels photographs downloaded into `frontend/public/images/` (served at `/images/...`, see `frontend/public/images/CREDITS.md`). The interactive 3D boutique on the homepage is an original procedural Three.js / React Three Fiber model (`frontend/src/components/boutique/`), lazy-loaded with a photo fallback and reduced effects on mobile / `prefers-reduced-motion`.
 
 ---
 

@@ -218,14 +218,14 @@ function CategoryModal({ open, mode, initial, roots, onClose, onSaved }) {
             label="Image path or URL"
             htmlFor="cat-image"
             error={errors.imageUrl}
-            hint="e.g. /uploads/categories/women.svg"
+            hint="e.g. /images/categories/women.jpg"
           >
             <input
               id="cat-image"
               type="text"
               value={form.imageUrl}
               onChange={(e) => setField('imageUrl', e.target.value)}
-              placeholder="/uploads/categories/…"
+              placeholder="/images/categories/…"
               maxLength={500}
               className="input text-[13px]"
             />

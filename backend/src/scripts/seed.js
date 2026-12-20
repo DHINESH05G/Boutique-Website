@@ -160,8 +160,8 @@ const CATEGORY_TREE = [
     name: 'Women',
     slug: 'women',
     description: 'Considered silhouettes for every day — ethnic, western and dresses.',
-    // v2 = text-free art; the query string busts browsers' earlier 7-day cache.
-    image_url: '/uploads/categories/women.svg?v=2',
+    // Real boutique photography (free-licence Pexels shots, stored in frontend/public/images).
+    image_url: '/images/categories/women.jpg',
     sort_order: 1,
     children: [
       { name: 'Ethnic', slug: 'ethnic', sort_order: 1, description: 'Kurtas, kurta sets and easy ethnic wear.' },
@@ -173,7 +173,7 @@ const CATEGORY_TREE = [
     name: 'Kids',
     slug: 'kids',
     description: 'Soft, playful and comfortable clothing for little ones.',
-    image_url: '/uploads/categories/kids.svg?v=2',
+    image_url: '/images/categories/kids.jpg',
     sort_order: 2,
     children: [
       { name: 'Boys', slug: 'boys', sort_order: 1, description: 'Kurta sets, shirts and more for boys.' },
@@ -502,10 +502,6 @@ async function main() {
       [top.name, top.slug, top.description, top.image_url, top.sort_order],
     );
     catIds[top.slug] = res.insertId;
-    fs.writeFileSync(
-      path.join(categoryImgDir, `${top.slug}.svg`),
-      categorySvg({ index: top.slug === 'women' ? 0 : 1 }),
-    );
     for (const child of top.children) {
       const cRes = await query(
         `INSERT INTO categories (parent_id, name, slug, description, sort_order, is_active)
