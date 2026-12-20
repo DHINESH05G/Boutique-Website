@@ -8,6 +8,7 @@ import EmptyState from '../common/EmptyState.jsx';
 import { catalogService } from '../../services/catalog.service.js';
 import { useCategories } from '../../hooks/useCategories.js';
 import { formatPrice } from '../../utils/format.js';
+import { BRAND } from '../../config/brand.js';
 
 const SORT_OPTIONS = [
   { value: 'featured', label: 'Featured' },
@@ -217,6 +218,12 @@ export default function CatalogBrowser({ mode = 'collection' }) {
     }
   }
 
+  // Showcase photo for collection pages comes from the category itself; child
+  // collections (Ethnic, Boys, …) inherit the top-level parent's photo.
+  const heroSource = !isSearch && category ? (category.image_url ? category : parent) : null;
+  const heroImage = heroSource?.image_url || null;
+  const heroAlt = heroSource ? `${heroSource.name} collection at LAURAA` : '';
+
   // Collection slug that doesn't exist (after categories have loaded)
   if (!isSearch && !catsLoading && !category) {
     return (
@@ -271,6 +278,37 @@ export default function CatalogBrowser({ mode = 'collection' }) {
     });
   });
 
+  const categoryTabs = !isSearch && category && (
+    <div className="flex flex-wrap items-center gap-2">
+      {parent ? (
+        <>
+          <Link to={`/collections/${parent.slug}`} className={tabClass(false)}>
+            {parent.name} <span className="opacity-55">All</span>
+          </Link>
+          {parent.children?.map((child) => (
+            <Link key={child.id} to={`/collections/${child.slug}`} className={tabClass(child.slug === category.slug)}>
+              {child.name}
+              <span className="opacity-55">{child.product_count}</span>
+            </Link>
+          ))}
+        </>
+      ) : (
+        <>
+          <Link to={`/collections/${category.slug}`} className={tabClass(true)}>
+            All {category.name}
+            <span className="opacity-55">{category.product_count}</span>
+          </Link>
+          {category.children?.map((child) => (
+            <Link key={child.id} to={`/collections/${child.slug}`} className={tabClass(false)}>
+              {child.name}
+              <span className="opacity-55">{child.product_count}</span>
+            </Link>
+          ))}
+        </>
+      )}
+    </div>
+  );
+
   const sidebarProps = {
     meta,
     filters,
@@ -285,7 +323,7 @@ export default function CatalogBrowser({ mode = 'collection' }) {
     <>
       {/* ---------------- Page header ---------------- */}
       <section className="border-b border-line bg-white">
-        <div className="container-x py-9 lg:py-13">
+        <div className="container-x py-6 lg:py-10">
           <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[12px] text-muted">
             <Link to="/" className="transition hover:text-ink">Home</Link>
             <span aria-hidden="true">/</span>
@@ -300,11 +338,50 @@ export default function CatalogBrowser({ mode = 'collection' }) {
             <span className="text-ink-soft">{isSearch ? (q ? 'Search' : 'Shop all') : category?.name || '…'}</span>
           </nav>
 
-          <p className="eyebrow mt-6">{eyebrow}</p>
-          <h1 className="mt-2 font-display text-4xl font-semibold tracking-[-0.03em] text-ink sm:text-5xl">
-            {title}
-          </h1>
-          {description && <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted">{description}</p>}
+          {heroImage ? (
+            <div className="mt-5 grid overflow-hidden rounded-2xl border border-line bg-paper-dark/40 lg:grid-cols-12">
+              <div className="flex flex-col justify-center p-7 sm:p-10 lg:col-span-7 lg:p-12 xl:p-14">
+                <p className="eyebrow">{eyebrow}</p>
+                <h1 className="mt-3 font-display text-4xl font-semibold tracking-[-0.03em] text-ink sm:text-5xl">
+                  {title}
+                </h1>
+                {description && (
+                  <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-ink-soft/75">{description}</p>
+                )}
+                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13px] text-muted">
+                  <span>
+                    <span className="font-display text-base font-semibold text-ink">
+                      {category?.product_count ?? 0}
+                    </span>{' '}
+                    curated {category?.product_count === 1 ? 'piece' : 'pieces'}
+                  </span>
+                  <span aria-hidden="true" className="hidden h-1 w-1 rounded-full bg-ink/25 sm:block" />
+                  <span>Complimentary shipping above {formatPrice(BRAND.freeShippingThreshold)}</span>
+                </div>
+              </div>
+              <div className="relative min-h-[210px] sm:min-h-[300px] lg:col-span-5 lg:min-h-[360px]">
+                <img
+                  src={heroImage}
+                  alt={heroAlt}
+                  className="absolute inset-0 h-full w-full object-cover"
+                  fetchPriority="high"
+                  decoding="async"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-ink/40 via-transparent to-transparent" aria-hidden="true" />
+                <span className="absolute bottom-4 left-4 rounded-full bg-white/92 px-3.5 py-1.5 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-ink backdrop-blur">
+                  {heroSource.name} · LAURAA
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-6">
+              <p className="eyebrow">{eyebrow}</p>
+              <h1 className="mt-2 font-display text-4xl font-semibold tracking-[-0.03em] text-ink sm:text-5xl">
+                {title}
+              </h1>
+              {description && <p className="mt-3 max-w-xl text-[15px] leading-relaxed text-muted">{description}</p>}
+            </div>
+          )}
 
           {/* Search field (search mode) */}
           {isSearch && (
@@ -333,36 +410,7 @@ export default function CatalogBrowser({ mode = 'collection' }) {
           )}
 
           {/* Category tabs (collection mode) */}
-          {!isSearch && category && (
-            <div className="mt-7 flex flex-wrap items-center gap-2">
-              {parent ? (
-                <>
-                  <Link to={`/collections/${parent.slug}`} className={tabClass(false)}>
-                    {parent.name} <span className="opacity-55">All</span>
-                  </Link>
-                  {parent.children?.map((child) => (
-                    <Link key={child.id} to={`/collections/${child.slug}`} className={tabClass(child.slug === category.slug)}>
-                      {child.name}
-                      <span className="opacity-55">{child.product_count}</span>
-                    </Link>
-                  ))}
-                </>
-              ) : (
-                <>
-                  <Link to={`/collections/${category.slug}`} className={tabClass(true)}>
-                    All {category.name}
-                    <span className="opacity-55">{category.product_count}</span>
-                  </Link>
-                  {category.children?.map((child) => (
-                    <Link key={child.id} to={`/collections/${child.slug}`} className={tabClass(false)}>
-                      {child.name}
-                      <span className="opacity-55">{child.product_count}</span>
-                    </Link>
-                  ))}
-                </>
-              )}
-            </div>
-          )}
+          {categoryTabs && <div className={heroImage ? 'mt-6' : 'mt-7'}>{categoryTabs}</div>}
         </div>
       </section>
 

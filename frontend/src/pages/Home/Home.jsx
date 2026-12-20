@@ -25,7 +25,7 @@ export default function Home() {
     let active = true;
     Promise.all([
       catalogService.getProducts({ featured: 'true', sort: 'featured', limit: 4 }),
-      catalogService.getProducts({ sort: 'newest', limit: 4 }),
+      catalogService.getProducts({ sort: 'newest', limit: 8 }),
     ])
       .then(([featuredRes, newestRes]) => {
         if (!active) return;
@@ -103,7 +103,7 @@ export default function Home() {
               >
                 <img
                   src={kids.image_url}
-                  alt=""
+                  alt="Kids collection at LAURAA"
                   className="aspect-[4/3] w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   loading="lazy"
                   decoding="async"
@@ -114,6 +114,30 @@ export default function Home() {
               </Link>
             )}
           </div>
+        </div>
+      </section>
+
+      {/* ------------------------------------------------ New arrivals (first after hero) */}
+      <section className="border-b border-line bg-white">
+        <div className="container-x py-16 lg:py-24">
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+            <div>
+              <p className="eyebrow">Just in</p>
+              <h2 className="mt-3 font-display text-3xl font-semibold tracking-[-0.02em] text-ink sm:text-4xl">
+                New arrivals.
+              </h2>
+              <p className="mt-2 max-w-md text-[15px] leading-relaxed text-muted">
+                Fresh off the rail — the newest pieces for her and the little ones.
+              </p>
+            </div>
+            <Link
+              to="/search?sort=newest"
+              className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-ink underline-offset-4 hover:underline"
+            >
+              View all new arrivals <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
+          <ProductGrid products={newArrivals} loading={loading} skeletonCount={8} className="mt-10" />
         </div>
       </section>
 
@@ -136,7 +160,7 @@ export default function Home() {
               {cat.image_url ? (
                 <img
                   src={cat.image_url}
-                  alt=""
+                  alt={`${cat.name} collection at LAURAA`}
                   className="aspect-[16/10] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                 />
               ) : (
@@ -176,8 +200,29 @@ export default function Home() {
         )}
       </section>
 
+      {/* ------------------------------------------------ Featured / The edit */}
+      <section className="border-y border-line bg-paper-dark/45">
+        <div className="container-x py-16 lg:py-24">
+          <div className="flex items-end justify-between gap-6">
+            <div>
+              <p className="eyebrow">The edit</p>
+              <h2 className="mt-3 font-display text-3xl font-semibold tracking-[-0.02em] text-ink sm:text-4xl">
+                Pieces we can’t stop wearing.
+              </h2>
+            </div>
+            <Link
+              to="/search"
+              className="hidden shrink-0 items-center gap-1.5 text-sm font-medium text-ink underline-offset-4 hover:underline sm:inline-flex"
+            >
+              View all pieces <ArrowRight size={15} aria-hidden="true" />
+            </Link>
+          </div>
+          <ProductGrid products={featured} loading={loading} skeletonCount={4} className="mt-10" />
+        </div>
+      </section>
+
       {/* ------------------------------------------------ Inside the boutique */}
-      <section className="border-t border-line bg-white">
+      <section className="border-b border-line bg-white">
         <div className="container-x py-16 lg:py-24">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
@@ -263,46 +308,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ------------------------------------------------ Featured / The edit */}
-      <section className="border-y border-line bg-paper-dark/45">
-        <div className="container-x py-16 lg:py-24">
-          <div className="flex items-end justify-between gap-6">
-            <div>
-              <p className="eyebrow">The edit</p>
-              <h2 className="mt-3 font-display text-3xl font-semibold tracking-[-0.02em] text-ink sm:text-4xl">
-                Pieces we can’t stop wearing.
-              </h2>
-            </div>
-            <Link
-              to="/collections/women"
-              className="hidden shrink-0 items-center gap-1.5 text-sm font-medium text-ink underline-offset-4 hover:underline sm:inline-flex"
-            >
-              Explore collections <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          </div>
-          <ProductGrid products={featured} loading={loading} skeletonCount={4} className="mt-10" />
-        </div>
-      </section>
-
-      {/* ------------------------------------------------ Values */}
-      <section className="container-x py-14 lg:py-20">
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          {VALUES.map(({ icon: Icon, title, text }) => (
-            <div key={title} className="flex gap-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line-dark text-ink">
-                <Icon size={19} strokeWidth={1.6} aria-hidden="true" />
-              </span>
-              <div>
-                <h3 className="font-display text-[15px] font-semibold text-ink">{title}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-muted">{text}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
       {/* ------------------------------------------------ Kids banner */}
-      <section className="container-x pb-16 lg:pb-24">
+      <section className="container-x py-16 lg:py-24">
         <div className="grid overflow-hidden rounded-2xl bg-ink text-paper lg:grid-cols-2">
           <div className="flex flex-col justify-center p-8 sm:p-12 lg:p-16">
             <p className="text-[11px] font-medium uppercase tracking-[0.24em] text-paper/50">For little ones</p>
@@ -319,34 +326,34 @@ export default function Home() {
               </Link>
             </div>
           </div>
-          <div className="relative min-h-[240px]">
-            {kids?.image_url ? (
-              <img src={kids.image_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
-            ) : (
-              <div className="skeleton absolute inset-0" />
-            )}
+          <div className="relative min-h-[260px] sm:min-h-[320px]">
+            <img
+              src="/images/editorial/kids-boutique.jpg"
+              alt="A young girl choosing a floral dress in a bright boutique"
+              className="absolute inset-0 h-full w-full object-cover object-[center_30%]"
+              loading="lazy"
+              decoding="async"
+            />
           </div>
         </div>
       </section>
 
-      {/* ------------------------------------------------ New arrivals */}
+      {/* ------------------------------------------------ Values */}
       <section className="border-t border-line">
-        <div className="container-x py-16 lg:py-24">
-          <div className="flex items-end justify-between gap-6">
-            <div>
-              <p className="eyebrow">Just in</p>
-              <h2 className="mt-3 font-display text-3xl font-semibold tracking-[-0.02em] text-ink sm:text-4xl">
-                New arrivals.
-              </h2>
-            </div>
-            <Link
-              to="/search"
-              className="hidden shrink-0 items-center gap-1.5 text-sm font-medium text-ink underline-offset-4 hover:underline sm:inline-flex"
-            >
-              View all pieces <ArrowRight size={15} aria-hidden="true" />
-            </Link>
+        <div className="container-x py-14 lg:py-20">
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            {VALUES.map(({ icon: Icon, title, text }) => (
+              <div key={title} className="flex gap-4">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line-dark text-ink">
+                  <Icon size={19} strokeWidth={1.6} aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="font-display text-[15px] font-semibold text-ink">{title}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-muted">{text}</p>
+                </div>
+              </div>
+            ))}
           </div>
-          <ProductGrid products={newArrivals} loading={loading} skeletonCount={4} className="mt-10" />
         </div>
       </section>
     </>
