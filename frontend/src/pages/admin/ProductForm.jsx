@@ -4,6 +4,7 @@ import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
+  Camera,
   ExternalLink,
   ImagePlus,
   Plus,
@@ -143,6 +144,7 @@ export default function ProductForm() {
   const navigate = useNavigate();
   const toast = useToast();
   const fileInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
 
   const [form, setForm] = useState(emptyForm);
   const [errors, setErrors] = useState({});
@@ -668,7 +670,19 @@ export default function ProductForm() {
             title="Photos"
             subtitle="The first image is used on product cards. Drag-free ordering: use the arrows to rearrange."
             action={
-              <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={cameraInputRef}
+                  id="pf-image-camera"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                  capture="environment"
+                  className="sr-only"
+                  tabIndex={-1}
+                  onChange={handleFiles}
+                  disabled={uploading}
+                  aria-label="Take a product photo with your camera"
+                />
                 <input
                   ref={fileInputRef}
                   id="pf-image-input"
@@ -679,6 +693,15 @@ export default function ProductForm() {
                   onChange={handleFiles}
                   disabled={uploading}
                 />
+                <button
+                  type="button"
+                  onClick={() => cameraInputRef.current?.click()}
+                  disabled={uploading || form.images.length >= MAX_IMAGES}
+                  className="btn-outline btn-sm"
+                >
+                  {uploading ? <InlineSpinner className="h-3.5 w-3.5" /> : <Camera size={15} aria-hidden="true" />}
+                  {uploading ? 'Uploading…' : 'Take photo'}
+                </button>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
@@ -698,22 +721,39 @@ export default function ProductForm() {
           )}
 
           {form.images.length === 0 ? (
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
-              className="mt-5 flex w-full flex-col items-center justify-center rounded-xl border border-dashed border-line-dark bg-paper-dark/40 px-6 py-10 text-center transition hover:border-ink/40 hover:bg-paper-dark"
-            >
+            <div className="mt-5 flex w-full flex-col items-center justify-center rounded-xl border border-dashed border-line-dark bg-paper-dark/40 px-6 py-10 text-center">
               <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-ink-soft shadow-sm">
                 {uploading ? <InlineSpinner className="h-5 w-5" /> : <ImagePlus size={20} strokeWidth={1.6} aria-hidden="true" />}
               </span>
               <span className="mt-3 text-sm font-medium text-ink">
-                {uploading ? 'Uploading images…' : 'Click to upload product photos'}
+                {uploading ? 'Uploading images…' : 'Add product photos'}
               </span>
               <span className="mt-1 text-[12.5px] text-muted">
                 JPG, PNG, WebP, AVIF or GIF · up to 5 MB each · max {MAX_IMAGES} images
               </span>
-            </button>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => cameraInputRef.current?.click()}
+                  disabled={uploading}
+                  className="btn-outline btn-sm"
+                >
+                  {uploading ? <InlineSpinner className="h-3.5 w-3.5" /> : <Camera size={15} aria-hidden="true" />}
+                  Take photo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploading}
+                  className="btn-outline btn-sm"
+                >
+                  <ImagePlus size={15} aria-hidden="true" /> Choose files
+                </button>
+              </div>
+              <span className="mt-2.5 text-[11.5px] text-muted">
+                On a phone, “Take photo” opens the camera.
+              </span>
+            </div>
           ) : (
             <>
               <ul className="mt-5 grid gap-3 sm:grid-cols-2">

@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ChevronDown, ChevronRight, FolderTree, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Camera, ChevronDown, ChevronRight, FolderTree, ImagePlus, Pencil, Plus, Trash2 } from 'lucide-react';
 import { adminService } from '../../services/admin.service.js';
 import { useToast } from '../../context/ToastContext.jsx';
 import { InlineSpinner } from '../../components/common/Spinner.jsx';
@@ -19,6 +19,8 @@ import {
 import { fieldErrorsFrom } from '../../utils/admin.js';
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp,image/avif,image/gif';
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 const emptyForm = () => ({
   name: '',
@@ -37,6 +39,9 @@ function CategoryModal({ open, mode, initial, roots, onClose, onSaved }) {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const cameraInputRef = useRef(null);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     if (!open) return;
@@ -56,6 +61,7 @@ function CategoryModal({ open, mode, initial, roots, onClose, onSaved }) {
     }
     setErrors({});
     setFormError(null);
+    setUploading(false);
   }, [open, isEdit, initial]);
 
   const setField = (key, value) => {
@@ -69,12 +75,46 @@ function CategoryModal({ open, mode, initial, roots, onClose, onSaved }) {
     if (formError) setFormError(null);
   };
 
+  const handleImageFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      const msg = 'Choose an image file (JPG, PNG, WebP, AVIF or GIF).';
+      setErrors((prev) => ({ ...prev, imageUrl: msg }));
+      toast.error(msg);
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      const msg = 'This photo is larger than 5 MB. Please choose a smaller image.';
+      setErrors((prev) => ({ ...prev, imageUrl: msg }));
+      toast.error(msg);
+      return;
+    }
+    setUploading(true);
+    setFormError(null);
+    try {
+      const uploaded = await adminService.uploadCategoryImage(file);
+      setField('imageUrl', uploaded.url);
+      toast.success('Photo uploaded.');
+    } catch (err) {
+      const msg = err.message || 'Could not upload the photo. Please try again.';
+      setErrors((prev) => ({ ...prev, imageUrl: msg }));
+      toast.error(msg, 5500);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const previewUrl = /^(\/|https?:\/\/)/.test(form.imageUrl.trim()) ? form.imageUrl.trim() : '';
+
   // Editing a top-level category that has children: it cannot be moved under another category.
   const hasChildren = isEdit && (initial?.children?.length || 0) > 0;
   const parentOptions = roots.filter((r) => !isEdit || r.id !== initial?.id);
 
   const submit = async (e) => {
     e?.preventDefault();
+    if (uploading) return;
     const next = {};
     if (form.name.trim().length < 2) next.name = 'Enter a category name (at least 2 characters).';
     if (form.slug.trim() && !SLUG_RE.test(form.slug.trim())) {
@@ -122,7 +162,7 @@ function CategoryModal({ open, mode, initial, roots, onClose, onSaved }) {
     <Modal
       open={open}
       onClose={onClose}
-      busy={saving}
+      busy={saving || uploading}
       title={isEdit ? 'Edit category' : 'New category'}
       description={
         isEdit
@@ -131,10 +171,10 @@ function CategoryModal({ open, mode, initial, roots, onClose, onSaved }) {
       }
       footer={
         <>
-          <button type="button" className="btn-ghost btn-md" onClick={onClose} disabled={saving}>
+          <button type="button" className="btn-ghost btn-md" onClick={onClose} disabled={saving || uploading}>
             Cancel
           </button>
-          <button type="submit" form="category-form" className="btn-primary btn-md" disabled={saving}>
+          <button type="submit" form="category-form" className="btn-primary btn-md" disabled={saving || uploading}>
             {saving && <InlineSpinner className="h-4 w-4" />}
             {isEdit ? 'Save changes' : 'Create category'}
           </button>
@@ -213,12 +253,76 @@ function CategoryModal({ open, mode, initial, roots, onClose, onSaved }) {
           />
         </FormField>
 
+        <div>
+          <span className="label">Category photo</span>
+          <div className="flex items-start gap-3">
+            <span className="flex h-20 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line bg-sand text-muted">
+              {previewUrl ? (
+                <img key={previewUrl} src={previewUrl} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <ImagePlus size={20} strokeWidth={1.5} aria-hidden="true" />
+              )}
+            </span>
+            <div className="min-w-0 flex-1">
+              <input
+                ref={cameraInputRef}
+                id="cat-image-camera"
+                type="file"
+                accept={IMAGE_ACCEPT}
+                capture="environment"
+                className="sr-only"
+                tabIndex={-1}
+                onChange={handleImageFile}
+                disabled={uploading}
+                aria-label="Take a photo with your camera"
+              />
+              <input
+                ref={fileInputRef}
+                id="cat-image-file"
+                type="file"
+                accept={IMAGE_ACCEPT}
+                className="sr-only"
+                tabIndex={-1}
+                onChange={handleImageFile}
+                disabled={uploading}
+                aria-label="Choose a photo file"
+              />
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => cameraInputRef.current?.click()}
+                  disabled={uploading || saving}
+                  className="btn-outline btn-sm"
+                >
+                  {uploading ? <InlineSpinner className="h-3.5 w-3.5" /> : <Camera size={15} aria-hidden="true" />}
+                  {uploading ? 'Uploading…' : 'Take photo'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploading || saving}
+                  className="btn-outline btn-sm"
+                >
+                  <ImagePlus size={15} aria-hidden="true" /> Choose file
+                </button>
+              </div>
+              <p className="mt-2 text-[12px] leading-snug text-muted">
+                On a phone, “Take photo” opens the camera. JPG, PNG, WebP, AVIF or GIF · up to 5 MB.
+              </p>
+              {errors.imageUrl && (
+                <p role="alert" className="mt-1.5 text-[12.5px] font-medium text-danger">
+                  {errors.imageUrl}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField
             label="Image path or URL"
             htmlFor="cat-image"
-            error={errors.imageUrl}
-            hint="e.g. /images/categories/women.jpg"
+            hint="Auto-filled after upload — or paste a path / link."
           >
             <input
               id="cat-image"
@@ -228,6 +332,7 @@ function CategoryModal({ open, mode, initial, roots, onClose, onSaved }) {
               placeholder="/images/categories/…"
               maxLength={500}
               className="input text-[13px]"
+              disabled={uploading}
             />
           </FormField>
           <FormField label="Sort order" htmlFor="cat-sort" error={errors.sortOrder} hint="Lower numbers appear first.">
@@ -243,15 +348,6 @@ function CategoryModal({ open, mode, initial, roots, onClose, onSaved }) {
             />
           </FormField>
         </div>
-
-        {form.imageUrl.trim() && /^(\/|https?:\/\/)/.test(form.imageUrl.trim()) && (
-          <div className="flex items-center gap-3 rounded-xl border border-line bg-paper-dark/50 p-3">
-            <span className="block h-16 w-20 shrink-0 overflow-hidden rounded-lg bg-sand">
-              <img src={form.imageUrl.trim()} alt="" className="h-full w-full object-cover" />
-            </span>
-            <p className="text-[12.5px] leading-relaxed text-muted">Image preview — make sure the file exists at this path.</p>
-          </div>
-        )}
 
         <div className="rounded-xl border border-line px-4 py-3.5">
           <Toggle

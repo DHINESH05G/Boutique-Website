@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
-import { uploadProductImages, productUploadsDir } from '../middleware/upload.js';
+import { uploadProductImages, uploadCategoryImage } from '../middleware/upload.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
@@ -98,6 +98,29 @@ router.post(
           filename: f.filename,
           size: f.size,
         })),
+      },
+    });
+  }),
+);
+
+router.post(
+  '/uploads/category',
+  ownerOnly,
+  uploadCategoryImage,
+  asyncHandler(async (req, res) => {
+    const file = req.file;
+    if (!file) {
+      throw new ApiError(400, 'Choose a photo to upload.', null, 'NO_FILES');
+    }
+    res.status(201).json({
+      success: true,
+      message: 'Category photo uploaded.',
+      data: {
+        image: {
+          url: `/uploads/categories/${file.filename}`,
+          filename: file.filename,
+          size: file.size,
+        },
       },
     });
   }),

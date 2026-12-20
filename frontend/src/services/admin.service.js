@@ -70,6 +70,14 @@ export const adminService = {
     return data.data.images;
   },
 
+  /** Uploads a single category photo; returns { url, filename, size }. */
+  async uploadCategoryImage(file) {
+    const form = new FormData();
+    form.append('image', file);
+    const { data } = await api.post('/admin/uploads/category', form, { timeout: 60000 });
+    return data.data.image;
+  },
+
   /* ----------------------------------------------------------- inventory */
   async listInventory(params = {}) {
     const { data } = await api.get('/admin/inventory', { params: clean(params) });
